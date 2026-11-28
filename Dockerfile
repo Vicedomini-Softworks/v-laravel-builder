@@ -5,10 +5,13 @@
 #   PHP (CLI)  + the extensions Laravel and our projects need
 #   Composer 2 + Node.js (glibc build: package-lock.json pins -gnu native binaries)
 #   git, unzip, poppler-utils (vcloud-billing's PDF text-extraction tests)
+#   a headless JRE + veraPDF 1.30.3 (vcloud-billing's `pdfa` group: PDF/A-3b)
 ARG PHP_VERSION=8.5
 FROM php:${PHP_VERSION}-cli-bookworm
 
 ARG NODE_MAJOR=22
+ARG VERAPDF_VERSION=1.30.3
+ARG VERAPDF_INSTALLER_SHA256=b512bf24945503a33fc10738ecffc1f2dccaaf8593a448e94ee9ac86a9559a59
 
 LABEL org.opencontainers.image.title="v-laravel-builder" \
       org.opencontainers.image.description="PHP + Composer + Node CI image for Laravel projects" \
@@ -22,7 +25,7 @@ ENV COMPOSER_ALLOW_SUPERUSER=1 \
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        ca-certificates curl git poppler-utils unzip xz-utils \
+        ca-certificates curl git openjdk-17-jre-headless poppler-utils unzip xz-utils \
     && rm -rf /var/lib/apt/lists/*
 
 # What the official image lacks of what Laravel needs (ctype, curl, dom, fileinfo, filter,
@@ -48,6 +51,44 @@ RUN set -eux; \
     tar -xJf "$tarball" -C /usr/local --strip-components=1; \
     rm "$tarball"; \
     node --version; npm --version
+
+# veraPDF (https://verapdf.org) is the PDF Association's reference PDF/A validator: the
+# `pdfa` group of vcloud-billing's tests runs `verapdf --flavour 3b --format xml` on the
+# Factur-X PDF it generates, and skips itself when the `verapdf` launcher is not on the
+# PATH. The JRE is bookworm's headless OpenJDK 17: no X11 libraries, and pinned, so a
+# Debian default-JDK bump cannot change the runtime under the validator (veraPDF
+# 1.30.3's own classes target 17; only its multi-release Jackson entries go higher).
+#
+# veraPDF is GPLv3+/MPL-2.0 and is a *test-only* tool: it must never be copied into a
+# production image. vcloud-billing validates PDF/A here, not at request time.
+#
+# Version pinned to 1.30.3 — the one VCLD-425 verified the Factur-X converter against.
+# Maven Central stops at 1.28.2, so the artifact is software.verapdf.org's installer
+# zip, checksum-verified. That installer is IzPack and wants a JDK plus a console or
+# GUI; all this image needs is the CLI jar it carries as one IzPack pack, so `unzip -p`
+# takes it out directly and a small launcher replaces the one it would generate.
+RUN set -eux; \
+    curl -fsSL -o /tmp/verapdf.zip \
+        "https://software.verapdf.org/releases/1.30/verapdf-greenfield-${VERAPDF_VERSION}-installer.zip"; \
+    echo "${VERAPDF_INSTALLER_SHA256}  /tmp/verapdf.zip" | sha256sum -c -; \
+    install -d /opt/verapdf/bin; \
+    unzip -q /tmp/verapdf.zip -d /tmp/verapdf; \
+    unzip -p /tmp/verapdf/verapdf-greenfield-*/verapdf-izpack-installer-*.jar \
+        'resources/packs/pack-veraPDF CLI' > "/opt/verapdf/bin/cli-${VERAPDF_VERSION}.jar"; \
+    printf '%s\n' \
+        '#!/bin/sh' \
+        '# veraPDF validation CLI: the jar its own installer would have installed, run' \
+        '# with the options its generated launcher used (the export is for signed PDFs;' \
+        '# the classpath glob is expanded by java itself).' \
+        'exec java -Dfile.encoding=UTF8 -XX:+IgnoreUnrecognizedVMOptions \' \
+        '    -Dapp.name="VeraPDF validation CLI" \' \
+        '    --add-exports=java.base/sun.security.pkcs=ALL-UNNAMED \' \
+        '    -classpath "/opt/verapdf/bin/*" \' \
+        '    org.verapdf.apps.GreenfieldCliWrapper "$@"' \
+        > /usr/local/bin/verapdf; \
+    chmod 0755 /usr/local/bin/verapdf; \
+    rm -rf /tmp/verapdf /tmp/verapdf.zip; \
+    verapdf --version | grep -Fx "veraPDF ${VERAPDF_VERSION}"
 
 # The Jenkins workspace is checked out by another container, as another user.
 RUN git config --system --add safe.directory '*'
