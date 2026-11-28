@@ -3,10 +3,10 @@
 CI image for the Laravel and Lumen projects of Vicedomini Cloud: PHP 8.5 (CLI) with the extensions Laravel needs, Composer 2, Node.js 22, git, poppler-utils, a headless JRE and veraPDF. It replaces the per-build `setup-php` / `setup-node` work on the Jenkins Kubernetes agents.
 
 ```
-ghcr.io/vicedomini-softworks/v-laravel-builder:8.5
+ghcr.io/vicedomini-softworks/v-laravel-builder:8.5-r2
 ```
 
-Tags: `8.5` (what the Jenkinsfiles pin), `latest`, and `sha-<commit>` for a reproducible build.
+Tags: `8.5-r2` (what the project workflows pin), `8.5` (PHP version), `latest`, and `sha-<commit>` for a reproducible build.
 
 ## Contents
 

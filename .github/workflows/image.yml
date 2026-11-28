@@ -21,6 +21,10 @@ env:
   IMAGE: ghcr.io/vicedomini-softworks/v-laravel-builder
   PHP_VERSION: '8.5'
   NODE_MAJOR: '22'
+  # Bumped whenever the Dockerfile changes, because a pinned tag only reaches a
+  # node once (see the comment on the tags step). r1 was PHP 8.5 + Composer +
+  # Node with pcov; r2 adds the headless JRE and veraPDF (VCLD-794).
+  IMAGE_REVISION: 'r2'
 
 jobs:
   build-and-push:
@@ -42,8 +46,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # `8.5` is the tag the Jenkinsfiles pin; `latest` follows it; `sha-…` makes a
-      # given build reproducible.
+      # `8.5` is the PHP version tag; `8.5-r<n>` is the image revision the CI
+      # workflows pin. Why two: the job pods keep the kubelet's default
+      # `imagePullPolicy: IfNotPresent`, so a node that has already pulled `8.5`
+      # keeps serving that digest forever and a rebuilt image never reaches it
+      # (the same trap as `ci-build:1`/`ci-dast:2` in the monorepo). A Dockerfile
+      # change therefore bumps `VERAPDF`-style content under a **new revision
+      # tag**, and the five project workflows name it — never `8.5` alone.
+      # `latest` follows the PHP tag; `sha-…` make a given build reproducible.
       - name: Image tags and labels
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
@@ -51,6 +61,7 @@ jobs:
           images: ${{ env.IMAGE }}
           tags: |
             type=raw,value=${{ env.PHP_VERSION }}
+            type=raw,value=${{ env.PHP_VERSION }}-${{ env.IMAGE_REVISION }}
             type=raw,value=latest
             type=sha,prefix=sha-
 
