@@ -19,12 +19,17 @@ permissions:
 
 env:
   IMAGE: ghcr.io/vicedomini-softworks/v-laravel-builder
-  PHP_VERSION: '8.5'
+  # PHP version the base image is pinned to (patch included) and the tag the
+  # image is published under (the PHP branch only, never the patch: the
+  # workflows pin the revision tag `8.5-r<n>`).
+  PHP_VERSION: '8.5.14'
+  PHP_TAG: '8.5'
   NODE_MAJOR: '22'
   # Bumped whenever the Dockerfile changes, because a pinned tag only reaches a
   # node once (see the comment on the tags step). r1 was PHP 8.5 + Composer +
-  # Node with pcov; r2 adds the headless JRE and veraPDF (VCLD-794).
-  IMAGE_REVISION: 'r2'
+  # Node with pcov; r2 adds the headless JRE and veraPDF (VCLD-794); r3 is
+  # PHP 8.5.14 (CVE fix, VCLD-910).
+  IMAGE_REVISION: 'r3'
 
 jobs:
   build-and-push:
@@ -50,7 +55,7 @@ jobs:
       # workflows pin. Why two: the job pods keep the kubelet's default
       # `imagePullPolicy: IfNotPresent`, so a node that has already pulled `8.5`
       # keeps serving that digest forever and a rebuilt image never reaches it
-      # (the same trap as `ci-build:1`/`ci-dast:2` in the monorepo). A Dockerfile
+      # (the same trap as `ci-build:1`/`ci-dast:3` in the monorepo). A Dockerfile
       # change therefore bumps `VERAPDF`-style content under a **new revision
       # tag**, and the five project workflows name it — never `8.5` alone.
       # `latest` follows the PHP tag; `sha-…` make a given build reproducible.
@@ -60,8 +65,8 @@ jobs:
         with:
           images: ${{ env.IMAGE }}
           tags: |
-            type=raw,value=${{ env.PHP_VERSION }}
-            type=raw,value=${{ env.PHP_VERSION }}-${{ env.IMAGE_REVISION }}
+            type=raw,value=${{ env.PHP_TAG }}
+            type=raw,value=${{ env.PHP_TAG }}-${{ env.IMAGE_REVISION }}
             type=raw,value=latest
             type=sha,prefix=sha-
 

@@ -6,7 +6,7 @@
 #   Composer 2 + Node.js (glibc build: package-lock.json pins -gnu native binaries)
 #   git, unzip, poppler-utils (vcloud-billing's PDF text-extraction tests)
 #   a headless JRE + veraPDF 1.30.3 (vcloud-billing's `pdfa` group: PDF/A-3b)
-ARG PHP_VERSION=8.5
+ARG PHP_VERSION=8.5.14
 FROM php:${PHP_VERSION}-cli-bookworm
 
 ARG NODE_MAJOR=22

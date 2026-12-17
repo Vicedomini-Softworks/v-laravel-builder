@@ -3,16 +3,16 @@
 CI image for the Laravel and Lumen projects of Vicedomini Cloud: PHP 8.5 (CLI) with the extensions Laravel needs, Composer 2, Node.js 22, git, poppler-utils, a headless JRE and veraPDF. It replaces the per-build `setup-php` / `setup-node` work on the Jenkins Kubernetes agents.
 
 ```
-ghcr.io/vicedomini-softworks/v-laravel-builder:8.5-r2
+ghcr.io/vicedomini-softworks/v-laravel-builder:8.5-r3
 ```
 
-Tags: `8.5-r2` (what the project workflows pin), `8.5` (PHP version), `latest`, and `sha-<commit>` for a reproducible build.
+Tags: `8.5-r3` (what the project workflows pin), `8.5` (PHP version), `latest`, and `sha-<commit>` for a reproducible build.
 
 ## Contents
 
 | | |
 |---|---|
-| PHP | `php:8.5-cli-bookworm` + `bcmath exif gd intl opcache pcntl pcov pdo_mysql pdo_pgsql redis sockets xsl zip`; `memory_limit=-1` |
+| PHP | `php:8.5.14-cli-bookworm` + `bcmath exif gd intl opcache pcntl pcov pdo_mysql pdo_pgsql redis sockets xsl zip`; `memory_limit=-1` |
 | Composer | 2.x, `COMPOSER_ALLOW_SUPERUSER=1` |
 | Node.js | newest 22.x, glibc build, checksum-verified |
 | Tools | `git` (with `safe.directory '*'`), `unzip`, `pdftotext`/`pdftoppm`/`pdfdetach` (poppler-utils), `java` (OpenJDK 17, headless), `verapdf` 1.30.3 |
