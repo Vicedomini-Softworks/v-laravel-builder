@@ -28,8 +28,8 @@ env:
   # Bumped whenever the Dockerfile changes, because a pinned tag only reaches a
   # node once (see the comment on the tags step). r1 was PHP 8.5 + Composer +
   # Node with pcov; r2 adds the headless JRE and veraPDF (VCLD-794); r3 is
-  # PHP 8.5.14 (CVE fix, VCLD-910).
-  IMAGE_REVISION: 'r3'
+  # PHP 8.5.14 (CVE fix, VCLD-910); r4 adds rdkafka (VCLD-931).
+  IMAGE_REVISION: 'r4'
 
 jobs:
   build-and-push:
